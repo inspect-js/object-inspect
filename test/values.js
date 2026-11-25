@@ -109,6 +109,37 @@ test('Map', { skip: typeof Map !== 'function' }, function (t) {
     t.end();
 });
 
+test('Map keys respect options', { skip: typeof Map !== 'function' }, function (t) {
+    var custom = { inspect: function customInspect() { return 'custom'; } };
+    t.equal(
+        inspect(new Map([[custom, custom]]), { customInspect: false }),
+        'Map (1) {{ inspect: [Function: customInspect] } => { inspect: [Function: customInspect] }}',
+        'customInspect: false applies to Map keys'
+    );
+    t.equal(
+        inspect(new Map([[custom, 1]])),
+        'Map (1) {custom => 1}',
+        'custom inspect still applies to Map keys by default'
+    );
+    t.equal(
+        inspect(new Map([['abcdef', 'abcdef']]), { maxStringLength: 3 }),
+        "Map (1) {'abc'... 3 more characters => 'abc'... 3 more characters}",
+        'maxStringLength applies to Map keys'
+    );
+    t.equal(
+        inspect(new Map([[1234567, 1234567]]), { numericSeparator: true }),
+        'Map (1) {1_234_567 => 1_234_567}',
+        'numericSeparator applies to Map keys'
+    );
+    t.equal(
+        inspect(new Map([[1234567, 1234567]]), { numericSeparator: true, indent: 2 }),
+        'Map (1) {\n  1_234_567 => 1_234_567\n}',
+        'numericSeparator applies to Map keys with indent'
+    );
+
+    t.end();
+});
+
 test('WeakMap', { skip: typeof WeakMap !== 'function' }, function (t) {
     var map = new WeakMap();
     map.set({ a: 1 }, ['b']);
