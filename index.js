@@ -247,6 +247,15 @@ module.exports = function inspect_(obj, options, depth, seen, breakState) { // e
             if (has(opts, 'maxCollectionLength')) {
                 newOpts.maxCollectionLength = opts.maxCollectionLength;
             }
+            if (has(opts, 'maxStringLength')) {
+                newOpts.maxStringLength = opts.maxStringLength;
+            }
+            if (has(opts, 'customInspect')) {
+                newOpts.customInspect = opts.customInspect;
+            }
+            if (has(opts, 'numericSeparator')) {
+                newOpts.numericSeparator = opts.numericSeparator;
+            }
             return inspect_(value, newOpts, depth + 1, nextSeen);
         }
         return inspect_(value, opts, depth + 1, nextSeen, layout ? layout.state : breakState);
