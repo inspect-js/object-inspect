@@ -11,14 +11,18 @@ var ranges = require('./stringWidthRanges');
 var starts = [];
 var ends = [];
 var widths = [];
-var tokens = $split.call(ranges, ',');
-var previousEnd = -1;
-for (var t = 0; t < tokens.length; t++) {
-    var dot = $indexOf.call(tokens[t], '.');
-    starts[t] = previousEnd + 1 + $parseInt($slice.call(tokens[t], 1, dot), 36);
-    previousEnd = starts[t] + $parseInt($slice.call(tokens[t], dot + 1), 36);
-    ends[t] = previousEnd;
-    widths[t] = Number($slice.call(tokens[t], 0, 1));
+
+// decoded on first use, since most consumers never need the table
+function decodeRanges() {
+    var tokens = $split.call(ranges, ',');
+    var previousEnd = -1;
+    for (var t = 0; t < tokens.length; t++) {
+        var dot = $indexOf.call(tokens[t], '.');
+        starts[t] = previousEnd + 1 + $parseInt($slice.call(tokens[t], 1, dot), 36);
+        previousEnd = starts[t] + $parseInt($slice.call(tokens[t], dot + 1), 36);
+        ends[t] = previousEnd;
+        widths[t] = Number($slice.call(tokens[t], 0, 1));
+    }
 }
 
 function codePointWidth(code) {
@@ -38,6 +42,9 @@ function codePointWidth(code) {
 }
 
 function unicodeWidth(str) {
+    if (starts.length === 0) {
+        decodeRanges();
+    }
     var width = 0;
     for (var i = 0; i < str.length; i++) {
         var code = $charCodeAt.call(str, i);
