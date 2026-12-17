@@ -50,3 +50,33 @@ test('getStringWidth: without String.prototype.normalize', function (t) {
 
     t.end();
 });
+
+test('getStringWidth: decodes the width table on first use', function (t) {
+    var ranges = require('../stringWidthRanges'); // eslint-disable-line global-require
+    var split = String.prototype.split;
+    var decodes = 0;
+    var restoreSplit = mockProperty(String.prototype, 'split', {
+        value: function () {
+            if (String(this) === ranges) {
+                decodes += 1;
+            }
+            return split.apply(this, arguments);
+        }
+    });
+    var restoreStringWidth = requireStash(__dirname, '../stringWidth');
+    t.teardown(function () {
+        restoreSplit();
+        restoreStringWidth();
+    });
+
+    var freshGetStringWidth = require('../stringWidth'); // eslint-disable-line global-require
+
+    t.equal(freshGetStringWidth('abc'), 3, 'ASCII');
+    t.equal(decodes, 0, 'not decoded by requiring the module, nor for an ASCII string');
+
+    t.equal(freshGetStringWidth('\u4e2d'), 2, 'CJK');
+    t.equal(freshGetStringWidth('\u6587'), 2, 'CJK again');
+    t.equal(decodes, 1, 'decoded only once');
+
+    t.end();
+});
