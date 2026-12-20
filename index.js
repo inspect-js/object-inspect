@@ -450,6 +450,28 @@ function isString(obj) { return toStr(obj) === '[object String]' && canTrustToSt
 function isNumber(obj) { return toStr(obj) === '[object Number]' && canTrustToString(obj); }
 function isBoolean(obj) { return toStr(obj) === '[object Boolean]' && canTrustToString(obj); }
 
+// brand checks throw a TypeError for the wrong receiver; skip the stack capture, which is most of that cost
+var $Error = Error;
+var stackLimitDesc = Object.getOwnPropertyDescriptor ? Object.getOwnPropertyDescriptor($Error, 'stackTraceLimit') : null;
+var canHideStack = !!stackLimitDesc && typeof stackLimitDesc.value === 'number' && !!stackLimitDesc.writable;
+function callSucceeds(fn, x, arg) {
+    var limit = canHideStack ? $Error.stackTraceLimit : null;
+    var hide = typeof limit === 'number';
+    if (hide) { $Error.stackTraceLimit = 0; }
+    try {
+        if (typeof arg === 'undefined') {
+            fn.call(x); // an extra argument makes WeakRef#deref throw in node 15
+        } else {
+            fn.call(x, arg);
+        }
+        return true;
+    } catch (e) {
+        return false;
+    } finally {
+        if (hide) { $Error.stackTraceLimit = limit; }
+    }
+}
+
 // Symbol and BigInt do have Symbol.toStringTag by spec, so that can't be used to eliminate false positives
 function isSymbol(obj) {
     if (hasShammedSymbols) {
@@ -461,22 +483,14 @@ function isSymbol(obj) {
     if (!obj || typeof obj !== 'object' || !symToString) {
         return false;
     }
-    try {
-        symToString.call(obj);
-        return true;
-    } catch (e) {}
-    return false;
+    return callSucceeds(symToString, obj);
 }
 
 function isBigInt(obj) {
     if (!obj || typeof obj !== 'object' || !bigIntValueOf) {
         return false;
     }
-    try {
-        bigIntValueOf.call(obj);
-        return true;
-    } catch (e) {}
-    return false;
+    return callSucceeds(bigIntValueOf, obj);
 }
 
 var hasOwn = Object.prototype.hasOwnProperty || function (key) { return key in this; };
@@ -528,78 +542,50 @@ function indexOf(xs, x) {
 }
 
 function isMap(x) {
-    if (!mapSize || !x || typeof x !== 'object') {
+    if (!mapSize || !x || typeof x !== 'object' || !callSucceeds(mapSize, x)) {
         return false;
     }
-    try {
-        mapSize.call(x);
-        try {
-            setSize.call(x);
-        } catch (s) {
-            return true;
-        }
-        return x instanceof Map; // core-js workaround, pre-v2.5.0
-    } catch (e) {}
-    return false;
+    if (!callSucceeds(setSize, x)) {
+        return true;
+    }
+    return x instanceof Map; // core-js workaround, pre-v2.5.0
 }
 
 function isWeakMap(x) {
-    if (!weakMapHas || !x || typeof x !== 'object') {
+    if (!weakMapHas || !x || typeof x !== 'object' || !callSucceeds(weakMapHas, x, weakMapHas)) {
         return false;
     }
-    try {
-        weakMapHas.call(x, weakMapHas);
-        try {
-            weakSetHas.call(x, weakSetHas);
-        } catch (s) {
-            return true;
-        }
-        return x instanceof WeakMap; // core-js workaround, pre-v2.5.0
-    } catch (e) {}
-    return false;
+    if (!callSucceeds(weakSetHas, x, weakSetHas)) {
+        return true;
+    }
+    return x instanceof WeakMap; // core-js workaround, pre-v2.5.0
 }
 
 function isWeakRef(x) {
     if (!weakRefDeref || !x || typeof x !== 'object') {
         return false;
     }
-    try {
-        weakRefDeref.call(x);
-        return true;
-    } catch (e) {}
-    return false;
+    return callSucceeds(weakRefDeref, x);
 }
 
 function isSet(x) {
-    if (!setSize || !x || typeof x !== 'object') {
+    if (!setSize || !x || typeof x !== 'object' || !callSucceeds(setSize, x)) {
         return false;
     }
-    try {
-        setSize.call(x);
-        try {
-            mapSize.call(x);
-        } catch (m) {
-            return true;
-        }
-        return x instanceof Set; // core-js workaround, pre-v2.5.0
-    } catch (e) {}
-    return false;
+    if (!callSucceeds(mapSize, x)) {
+        return true;
+    }
+    return x instanceof Set; // core-js workaround, pre-v2.5.0
 }
 
 function isWeakSet(x) {
-    if (!weakSetHas || !x || typeof x !== 'object') {
+    if (!weakSetHas || !x || typeof x !== 'object' || !callSucceeds(weakSetHas, x, weakSetHas)) {
         return false;
     }
-    try {
-        weakSetHas.call(x, weakSetHas);
-        try {
-            weakMapHas.call(x, weakMapHas);
-        } catch (s) {
-            return true;
-        }
-        return x instanceof WeakSet; // core-js workaround, pre-v2.5.0
-    } catch (e) {}
-    return false;
+    if (!callSucceeds(weakMapHas, x, weakMapHas)) {
+        return true;
+    }
+    return x instanceof WeakSet; // core-js workaround, pre-v2.5.0
 }
 
 function isElement(x) {
