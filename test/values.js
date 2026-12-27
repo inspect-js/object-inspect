@@ -14,6 +14,13 @@ test('values', function (t) {
     t.equal(inspect(obj), '[ {}, [], { \'a-b\': 5 } ]');
 });
 
+test('keys that are not identifiers are quoted', function (t) {
+    t.plan(3);
+    t.equal(inspect({ '': 1 }), '{ \'\': 1 }', 'empty key is quoted');
+    t.equal(inspect({ '1a': 1 }), '{ \'1a\': 1 }', 'digit-leading key is quoted');
+    t.equal(inspect({ 123: 1, a: 2 }), '{ 123: 1, a: 2 }', 'integer and identifier keys are not quoted');
+});
+
 test('arrays with properties', function (t) {
     t.plan(1);
     var arr = [3];

@@ -829,10 +829,10 @@ function arrObjKeys(obj, inspect, maxLength) {
         if (hasShammedSymbols && symMap['$' + key] instanceof Symbol) {
             // this is to prevent shammed Symbols, which are stored as strings, from being included in the string key section
             continue; // eslint-disable-line no-restricted-syntax, no-continue
-        } else if ($test.call(/[^\w$]/, key)) {
-            xs.push(inspect(key, obj) + ': ' + inspect(obj[key], obj));
-        } else {
+        } else if ($test.call(/^[$A-Za-z_][$\w]*$|^\d+$/, key)) {
             xs.push(key + ': ' + inspect(obj[key], obj));
+        } else {
+            xs.push(inspect(key, obj) + ': ' + inspect(obj[key], obj));
         }
     }
     if (typeof gOPS === 'function') {
